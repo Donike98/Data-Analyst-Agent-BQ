@@ -1,0 +1,15 @@
+{
+  "contentsDeltaUri": "gs://YOUR_GOLDEN_BUCKET/vertex-deploy/trios/",
+  "config": {
+    "dimensions": 3072,
+    "approximateNeighborsCount": 10,
+    "distanceMeasureType": "COSINE_DISTANCE",
+    "shardSize": "SHARD_SIZE_SMALL",
+    "algorithm_config": {
+      "treeAhConfig": {
+        "leafNodeEmbeddingCount": 10,
+        "leafNodesToSearchPercent": 20
+      }
+    }
+  }
+}

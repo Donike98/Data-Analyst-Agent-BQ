@@ -1,0 +1,91 @@
+# Prerequisites: docs/SETUP.md §8 (host .env + GCS + Vertex configured first)
+
+x-app-build: &app-build
+  context: .
+  dockerfile: Dockerfile
+
+x-gcp-credentials: &gcp-credentials
+  volumes:
+    - ${GCP_SA_KEY_PATH:-./secrets/gcp-sa.json}:/secrets/gcp-sa.json:ro
+
+x-vertex-stack-env: &vertex-stack-env
+  GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-sa.json
+  APP_DB_URI: postgresql+psycopg2://postgres:postgres@postgres:5432/retail_agent
+  MEMORY_CHECKPOINTER: postgres
+  MEMORY_DB_URI: postgresql://postgres:postgres@postgres:5432/retail_agent
+  GOLDEN_BUCKET_MODE: vertex
+  INTERACTIONS_SEARCH_MODE: vertex
+  MEMORY_LONG_TERM_MODE: vertex_memory_bank
+  LEARNING_UPLOAD_GCS: "true"
+  RUN_MIGRATIONS_ON_STARTUP: "true"
+
+services:
+  api:
+    build: *app-build
+    <<: *gcp-credentials
+    entrypoint: ["/bin/sh", "scripts/docker-entrypoint.sh"]
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      <<: *vertex-stack-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: retail_agent
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d retail_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: *app-build
+    <<: *gcp-credentials
+    env_file:
+      - .env
+    environment:
+      <<: *vertex-stack-env
+      LEARNING_WORKER_ENABLED: "true"
+      LEARNING_SYNC_INTERVAL_HOURS: "24"
+      LEARNING_MIN_NEW_TRACES: "3"
+      LEARNING_RUN_EVAL_ON_SYNC: "true"
+    command: ["python", "-m", "src.ops.scheduler"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Build embeddings + upload to GCS (run once after editing golden_trios.json)
+  golden-sync:
+    profiles: ["tools"]
+    build: *app-build
+    <<: *gcp-credentials
+    env_file:
+      - .env
+    environment:
+      <<: *vertex-stack-env
+    command: ["python", "scripts/golden_bucket_sync.py"]
+    restart: "no"
+
+volumes:
+  postgres_data:

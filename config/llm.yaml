@@ -1,0 +1,17 @@
+# LLM provider config (gemini | openrouter | ollama)
+
+llm:
+  # gemini | openrouter | ollama  (override with LLM_PROVIDER in .env)
+  platform: ollama
+  model:
+    name: "llama3.2"
+  parameters:
+    temperature: 0.1
+    max_tokens: 4096
+    top_p: 0.9
+  openrouter:
+    timeout: 60
+    max_retries: 3
+  ollama:
+    base_url: "http://localhost:11434"
+    timeout: 120

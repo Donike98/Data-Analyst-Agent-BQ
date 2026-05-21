@@ -1,0 +1,22 @@
+dataset: bigquery-public-data.thelook_ecommerce
+tables:
+  orders:
+    description: Customer order headers (status, timestamps, user_id).
+    key_columns: [order_id, user_id, status, created_at, num_of_item]
+  order_items:
+    description: Line items per order (product, sale price, quantity).
+    key_columns: [order_id, product_id, sale_price, created_at]
+  products:
+    description: Product catalog (name, category, brand, retail/department).
+    key_columns: [id, name, category, brand, retail_price]
+  users:
+    description: Customer demographics. Contains PII — do not SELECT email or phone.
+    pii_columns: [email, phone_number]
+    key_columns: [id, age, gender, state, city, country]
+join_hints: |
+  orders.user_id = users.id
+  order_items.order_id = orders.order_id
+  order_items.product_id = products.id
+pii_policy: |
+  Never SELECT users.email or users.phone_number.
+  For top customers, aggregate by user_id only.
