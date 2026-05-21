@@ -2,7 +2,7 @@
 
 Internal data agent for retail executives: natural-language questions → BigQuery SQL → executive reports.
 
-This project is designed as a retail-focused data analyst assistant, not just a generic chatbot. It helps non-technical stakeholders ask business questions in plain language, translates them into safe analytical queries, retrieves relevant analyst patterns from the Golden Bucket, and returns concise, manager-friendly insights.
+This project is designed as a retail-focused data analyst assistant. It helps non-technical stakeholders ask business questions in plain language, translates them into safe analytical queries, retrieves relevant analyst patterns from the Golden Bucket, and returns concise, manager-friendly insights.
 
 Typical use cases include:
 
